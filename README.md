@@ -13,7 +13,7 @@ The platform aims to bridge the gap between **skill development and income gener
 Hunar Setu brings multiple SHGs together into a connected production ecosystem, enabling them to collectively fulfill larger orders while maintaining their individual skills and capabilities.
 
 🔗 **Live Website:**
-https://anna748842.github.io/Hunar-Setu/
+https://annna4163-ai.github.io/hunarsetuindia/
 
 ---
 
@@ -155,14 +155,14 @@ Hunar Setu Platform
 
 ## 🌐 Connect With Me
 
-* **GitHub:** https://github.com/Anna748842
+* **GitHub:** https://github.com/annna4163-ai
 * **LinkedIn:** https://www.linkedin.com/in/anand-kumar-das-9791723b4
 
 ---
 
 ## 🌟 Live Preview
 
-### 🔗 [Visit Hunar Setu](https://anna748842.github.io/Hunar-Setu/)
+### 🔗 [Visit Hunar Setu](https://annna4163-ai.github.io/hunarsetuindia/)
 
 Explore **Hunar Setu** to learn how technology can connect rural and tribal women SHGs with **skill development, market opportunities, buyers, and sustainable income generation**.
 

@@ -1,7 +1,7 @@
 # Hunar-Setu — Razorpay UPI Payment & Deployment Guide
 
 Hunar-Setu runs with a split deployment:
-- **Frontend (Static React + Vite):** GitHub Pages (`https://Anna748842.github.io/Hunar-Setu/`)
+- **Frontend (Static React + Vite):** GitHub Pages (`https://annna4163-ai.github.io/hunarsetuindia/`)
 - **Backend (Secure Node.js + Express):** Render (recommended via included `render.yaml`), Railway, or Fly.io
 
 All Razorpay secret keys (`RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`) stay strictly on the backend.
@@ -27,7 +27,7 @@ All Razorpay secret keys (`RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`) stay
    RAZORPAY_KEY_ID=rzp_test_xxxxxxxxxxxx
    RAZORPAY_KEY_SECRET=xxxxxxxxxxxxxxxxxxxx
    RAZORPAY_WEBHOOK_SECRET=your_local_webhook_secret
-   ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173,https://anna748842.github.io
+   ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173,https://annna4163-ai.github.io
    ```
 
 3. **Start Backend & Frontend**
@@ -58,7 +58,7 @@ All Razorpay secret keys (`RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`) stay
    - `RAZORPAY_KEY_ID` = `rzp_test_...` (replace with `rzp_live_...` when going live)
    - `RAZORPAY_KEY_SECRET` = your Razorpay secret key
    - `RAZORPAY_WEBHOOK_SECRET` = a strong random secret you also paste into Razorpay Webhooks
-   - `ALLOWED_ORIGINS` = `https://anna748842.github.io` (lowercase origin without trailing slash)
+   - `ALLOWED_ORIGINS` = `https://annna4163-ai.github.io` (lowercase origin without trailing slash)
 4. Deploy and verify `https://<your-render-service>.onrender.com/api/health` returns:
    ```json
    { "ok": true, "mode": "test", "razorpayConfigured": true, "webhookConfigured": true }
@@ -89,7 +89,7 @@ GitHub Actions builds the Vite app from `main` and deploys the `dist` artifact t
 1. In GitHub, open **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**. This replaces the old `gh-pages` branch source.
 2. In **Settings → Secrets and variables → Actions → Variables**, add `VITE_API_BASE_URL` with the public HTTPS base URL of the deployed backend, for example `https://<your-render-service>.onrender.com`. Do not include an API path or a trailing slash.
 3. Push to `main` or run **Actions → Deploy GitHub Pages → Run workflow**. The workflow type-checks and builds the app before deploying it.
-4. Open `https://Anna748842.github.io/Hunar-Setu/` and run a complete end-to-end UPI test purchase (`success@razorpay` and `failure@razorpay`), then verify the order status updates in **Admin Portal → Buyer Orders**.
+4. Open `https://annna4163-ai.github.io/hunarsetuindia/` and run a complete end-to-end UPI test purchase (`success@razorpay` and `failure@razorpay`), then verify the order status updates in **Admin Portal → Buyer Orders**.
 
 ---
 
