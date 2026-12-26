@@ -1,10 +1,10 @@
 import React, { useState, useMemo } from 'react';
 import { Product, SHGProfile, OrderItem, SHGAllocation, LectureCourse } from '../types';
+import { LanguageSelector } from './LanguageSelector';
 import { deduplicateOrders } from '../lib/cloudService';
 import { SHG_COURSES } from '../data/seedData';
 import { fetchYouTubeMetadata, extractYouTubeId } from '../lib/youtubeService';
 import {
-  Package,
   ShoppingBag,
   Users,
   Plus,
@@ -12,14 +12,9 @@ import {
   Save,
   Check,
   Sparkles,
-  ArrowRight,
-  TrendingUp,
-  Truck,
-  DollarSign,
   Search,
   X,
   Layers,
-  Image as ImageIcon,
   Split,
   AlertTriangle,
   CheckCircle2,
@@ -31,7 +26,10 @@ import {
   Clock,
   RefreshCw,
   Eye,
-  GraduationCap
+  GraduationCap,
+  IndianRupee,
+  Activity,
+  Building2
 } from 'lucide-react';
 
 interface AdminPortalProps {
@@ -61,6 +59,21 @@ const VIDEO_CATEGORIES = [
   'Other'
 ];
 
+const PRODUCT_CATEGORIES = [
+  'Handicrafts',
+  'Pottery & Clay Art',
+  'Fiber & Basketry',
+  'Handloom Textiles',
+  'Block Print & Textiles',
+  'Apparel & Tailoring',
+  'Dokra & Bell Metal',
+  'Organic Agro & Food',
+  'Jewelry & Accessories',
+  'Home Decor',
+  'Quality Assured Products',
+  'Other'
+];
+
 export const AdminPortal: React.FC<AdminPortalProps> = ({
   products,
   orders,
@@ -83,6 +96,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [formTitle, setFormTitle] = useState('');
   const [formBrand, setFormBrand] = useState('');
   const [formCategory, setFormCategory] = useState('');
+  const [formCustomCategory, setFormCustomCategory] = useState('');
   const [formPrice, setFormPrice] = useState<number>(500);
   const [formImageUrl, setFormImageUrl] = useState('');
   const [formShortDesc, setFormShortDesc] = useState('');
@@ -92,19 +106,22 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     { key: 'Craft Technique', value: 'Traditional Handloom' },
     { key: 'Origin', value: 'India' }
   ]);
+  const [productCategoryFilter, setProductCategoryFilter] = useState<string>('All');
 
   // Multi-SHG Order Distribution selection modal
   const [distributingOrder, setDistributingOrder] = useState<OrderItem | null>(null);
   const [allocationRows, setAllocationRows] = useState<AllocationRowState[]>([]);
   const [distributeError, setDistributeError] = useState<string>('');
 
-  const openProductModal = (prod?: Product) => {
+  const openProductModal = (prod?: Product, presetCategory?: string) => {
     if (prod) {
       setIsCreatingNew(false);
       setEditingProduct(prod);
       setFormTitle(prod.title);
       setFormBrand(prod.brand);
-      setFormCategory(prod.category);
+      const isKnownCategory = PRODUCT_CATEGORIES.includes(prod.category);
+      setFormCategory(isKnownCategory ? prod.category : 'Other');
+      setFormCustomCategory(isKnownCategory ? '' : prod.category);
       setFormPrice(prod.price);
       setFormImageUrl(prod.imageUrl);
       setFormShortDesc(prod.shortDescription);
@@ -117,7 +134,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       setEditingProduct(null);
       setFormTitle('');
       setFormBrand('Maitri Mahila SHG');
-      setFormCategory('Handicrafts');
+      const isKnownPreset = !!presetCategory && PRODUCT_CATEGORIES.includes(presetCategory);
+      setFormCategory(presetCategory && presetCategory !== 'All'
+        ? (isKnownPreset ? presetCategory : 'Other')
+        : 'Handicrafts');
+      setFormCustomCategory(presetCategory && presetCategory !== 'All' && !isKnownPreset ? presetCategory : '');
       setFormPrice(750);
       setFormImageUrl('https://images.unsplash.com/photo-1590736969955-71cc94801759?w=800&auto=format&fit=crop&q=80');
       setFormShortDesc('');
@@ -146,6 +167,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
   const handleSaveProductSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const finalCategory = formCategory === 'Other'
+      ? formCustomCategory.trim()
+      : formCategory;
+    if (!finalCategory) return;
+
     const highlightsObj: Record<string, string> = {};
     formHighlights.forEach((item) => {
       if (item.key.trim()) {
@@ -157,7 +183,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       id: editingProduct?.id || 'prod_' + Date.now(),
       title: formTitle,
       brand: formBrand,
-      category: formCategory,
+      category: finalCategory,
       price: Number(formPrice),
       imageUrl: formImageUrl || 'https://images.unsplash.com/photo-1590736969955-71cc94801759?w=800&auto=format&fit=crop&q=80',
       shortDescription: formShortDesc,
@@ -179,6 +205,18 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
   // Strictly deduplicate orders so no duplicate row ever appears in the admin screen
   const uniqueOrders = useMemo(() => deduplicateOrders(orders), [orders]);
+
+  const productCategories = useMemo(() => {
+    const existingCategories = products.map((prod) => prod.category).filter(Boolean);
+    return Array.from(new Set([...PRODUCT_CATEGORIES.filter((category) => category !== 'Other'), ...existingCategories])).sort();
+  }, [products]);
+
+  const filteredProducts = useMemo(
+    () => productCategoryFilter === 'All'
+      ? products
+      : products.filter((prod) => prod.category === productCategoryFilter),
+    [products, productCategoryFilter]
+  );
 
   // Open distribution modal: initialize rows with existing allocations or default single SHG
   const openDistributeModal = (order: OrderItem) => {
@@ -507,19 +545,20 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col">
+    <div className="hs-page-shell hs-page-shell-dark min-h-screen text-slate-800 flex flex-col">
       {/* Admin Header Bar */}
-      <header className="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800">
+      <header className="hs-nav hs-nav-dark sticky top-0 z-40 text-white border-b border-slate-800/90">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
               onClick={onBackToHome}
               className="flex items-center gap-2 hover:opacity-80 transition-opacity"
             >
-              <div className="w-8 h-8 rounded-lg bg-emerald-500 text-white flex items-center justify-center font-bold text-sm">
-                HS
-              </div>
-              <span className="font-bold text-lg text-white">Hunar-Setu</span>
+              <img
+                src={`${import.meta.env.BASE_URL}hunar-setu-logo.png`}
+                alt="Hunar Setu"
+                className="h-12 w-12 object-contain"
+              />
             </button>
             <span className="text-slate-600">/</span>
             <span className="text-xs font-semibold px-2.5 py-1 bg-emerald-500/20 text-emerald-300 rounded-md border border-emerald-500/30">
@@ -528,6 +567,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           </div>
 
           <div className="flex items-center gap-3">
+            <LanguageSelector variant="dark-navbar" />
             <span className="text-xs text-slate-400 hidden sm:inline">
               Logged in as: <span className="text-white font-mono font-semibold">admin</span>
             </span>
@@ -606,25 +646,53 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {/* Metric Overview Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
-            <span className="text-xs text-slate-500 font-semibold uppercase">Total Buyer Gross Value</span>
-            <p className="text-2xl font-bold text-slate-900 mt-1">₹{totalRevenue.toLocaleString('en-IN')}</p>
-            <span className="text-[11px] text-emerald-600 font-medium">Cloud synchronized</span>
+          <div className="relative overflow-hidden bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="text-xs text-slate-500 font-semibold uppercase">Total Buyer Gross Value</span>
+                <p className="text-2xl font-bold text-slate-900 mt-1">₹{totalRevenue.toLocaleString('en-IN')}</p>
+                <span className="text-[11px] text-emerald-600 font-medium">Cloud synchronized</span>
+              </div>
+              <div className="w-11 h-11 shrink-0 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                <IndianRupee className="w-5 h-5" />
+              </div>
+            </div>
           </div>
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
-            <span className="text-xs text-slate-500 font-semibold uppercase">Active Orders In Pipeline</span>
-            <p className="text-2xl font-bold text-slate-900 mt-1">{uniqueOrders.length}</p>
-            <span className="text-[11px] text-amber-600 font-medium">{pendingOrders.length} pending SHG allocation</span>
+          <div className="relative overflow-hidden bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="text-xs text-slate-500 font-semibold uppercase">Active Orders In Pipeline</span>
+                <p className="text-2xl font-bold text-slate-900 mt-1">{uniqueOrders.length}</p>
+                <span className="text-[11px] text-amber-600 font-medium">{pendingOrders.length} pending SHG allocation</span>
+              </div>
+              <div className="w-11 h-11 shrink-0 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
+                <Activity className="w-5 h-5" />
+              </div>
+            </div>
           </div>
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
-            <span className="text-xs text-slate-500 font-semibold uppercase">Connected SHG Collectives</span>
-            <p className="text-2xl font-bold text-slate-900 mt-1">{shgList.length}</p>
-            <span className="text-[11px] text-slate-500 font-medium">Ready for order distribution</span>
+          <div className="relative overflow-hidden bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="text-xs text-slate-500 font-semibold uppercase">Connected SHG Collectives</span>
+                <p className="text-2xl font-bold text-slate-900 mt-1">{shgList.length}</p>
+                <span className="text-[11px] text-slate-500 font-medium">Ready for order distribution</span>
+              </div>
+              <div className="w-11 h-11 shrink-0 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center">
+                <Building2 className="w-5 h-5" />
+              </div>
+            </div>
           </div>
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
-            <span className="text-xs text-slate-500 font-semibold uppercase">Published Training Videos</span>
-            <p className="text-2xl font-bold text-emerald-700 mt-1">{coursesList.length}</p>
-            <span className="text-[11px] text-emerald-600 font-medium">Synced across all SHGs</span>
+          <div className="relative overflow-hidden bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="text-xs text-slate-500 font-semibold uppercase">Published Training Videos</span>
+                <p className="text-2xl font-bold text-emerald-700 mt-1">{coursesList.length}</p>
+                <span className="text-[11px] text-emerald-600 font-medium">Synced across all SHGs</span>
+              </div>
+              <div className="w-11 h-11 shrink-0 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                <Video className="w-5 h-5" />
+              </div>
+            </div>
           </div>
         </div>
 
@@ -745,19 +813,39 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                                         <span className="font-bold text-slate-900 bg-white px-1.5 py-0.5 rounded border border-slate-200 text-[10px]">
                                           {alloc.quantity} pcs
                                         </span>
-                                        <span
-                                          className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${
-                                            alloc.productionStatus === 'Completed'
-                                              ? 'bg-emerald-100 text-emerald-800'
-                                              : alloc.productionStatus === 'Cancelled'
-                                              ? 'bg-rose-100 text-rose-800'
-                                              : alloc.productionStatus === 'In Production'
-                                              ? 'bg-blue-100 text-blue-800'
-                                              : 'bg-amber-100 text-amber-800'
-                                          }`}
-                                        >
-                                          {alloc.productionStatus}
-                                        </span>
+                                        {alloc.productionStatus === 'Cancelled' ? (
+                                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-100 text-rose-800">
+                                            Cancelled
+                                          </span>
+                                        ) : (
+                                          <div className="flex items-center gap-1.5">
+                                            {['Assigned', 'In Production', 'Completed'].map((status, index) => {
+                                              const currentIndex =
+                                                alloc.productionStatus === 'Completed'
+                                                  ? 2
+                                                  : alloc.productionStatus === 'In Production'
+                                                  ? 1
+                                                  : 0;
+                                              const active = index <= currentIndex;
+                                              const color =
+                                                index === 2
+                                                  ? 'bg-emerald-500'
+                                                  : index === 1
+                                                  ? 'bg-blue-500'
+                                                  : 'bg-amber-500';
+                                              return (
+                                                <span
+                                                  key={status}
+                                                  title={status}
+                                                  className={`w-2.5 h-2.5 rounded-full border ${
+                                                    active ? `${color} border-transparent` : 'bg-white border-slate-300'
+                                                  }`}
+                                                />
+                                              );
+                                            })}
+                                            <span className="text-[9px] font-bold text-slate-500">{alloc.productionStatus}</span>
+                                          </div>
+                                        )}
                                       </div>
                                     </div>
                                   ))}
@@ -783,19 +871,56 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                             )}
                           </td>
                           <td className="py-3.5 px-4">
-                            <span
-                              className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
-                                order.productionStatus === 'Completed'
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : order.productionStatus === 'Cancelled'
-                                  ? 'bg-rose-100 text-rose-800'
-                                  : order.productionStatus === 'In Production'
-                                  ? 'bg-blue-100 text-blue-800'
-                                  : 'bg-amber-100 text-amber-800'
-                              }`}
-                            >
-                              {order.productionStatus}
-                            </span>
+                            {order.productionStatus === 'Cancelled' ? (
+                              <span className="px-2.5 py-1 rounded-full font-bold text-[10px] bg-rose-100 text-rose-800">
+                                Cancelled
+                              </span>
+                            ) : (
+                              <div className="space-y-1.5">
+                                <div className="hs-status-stepper" aria-label={`Production status: ${order.productionStatus}`}>
+                                  {[
+                                    { label: 'Assigned', status: 'Assigned' },
+                                    { label: 'In Production', status: 'In Production' },
+                                    { label: 'Completed', status: 'Completed' }
+                                  ].map((step, index) => {
+                                    const currentIndex =
+                                      order.productionStatus === 'Completed'
+                                        ? 2
+                                        : order.productionStatus === 'In Production'
+                                        ? 1
+                                        : 0;
+                                    const active = index <= currentIndex;
+                                    const tone =
+                                      step.status === 'Completed'
+                                        ? 'completed'
+                                        : step.status === 'In Production'
+                                        ? 'production'
+                                        : 'assigned';
+                                    return (
+                                      <div
+                                        key={step.status}
+                                        className={`hs-status-step ${active ? `active ${tone}` : ''}`}
+                                      >
+                                        {index > 0 && <div className="hs-status-line" />}
+                                        <div className="hs-status-dot" title={step.label}>
+                                          {index < currentIndex || (index === currentIndex && step.status === 'Completed') ? (
+                                            <Check className="w-2.5 h-2.5" />
+                                          ) : (
+                                            <span className="w-1 h-1 rounded-full bg-current" />
+                                          )}
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                                <span className="block text-[9px] font-bold text-slate-500">{order.productionStatus}</span>
+                                {order.tentativeShipDate && (
+                                  <span className="block mt-1 text-[9px] font-bold text-blue-700">
+                                    Ship: {new Date(`${order.tentativeShipDate}T00:00:00`).toLocaleDateString()}
+                                  </span>
+                                )}
+                              </div>
+                            )}
                           </td>
                           <td className="py-3.5 px-4 text-right">
                             <button
@@ -820,7 +945,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         {/* TAB 2: PRODUCT CATALOG MANAGEMENT */}
         {activeTab === 'products' && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">Artisan Product Directory</h2>
                 <p className="text-xs text-slate-500">
@@ -836,72 +961,122 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {products.map((prod) => (
-                <div
-                  key={prod.id}
-                  id={`admin-product-card-${prod.id}`}
-                  className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs flex flex-col justify-between"
+            <div className="bg-white p-3 rounded-xl border border-slate-200">
+              <div className="flex flex-wrap gap-2" id="admin-product-category-filter">
+                <button
+                  type="button"
+                  onClick={() => setProductCategoryFilter('All')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${productCategoryFilter === 'All'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                 >
-                  <div>
-                    <div className="aspect-video w-full relative bg-slate-100 overflow-hidden">
-                      <img
-                        src={prod.imageUrl}
-                        alt={prod.title}
-                        className="w-full h-full object-cover"
-                      />
-                      <span className="absolute top-2 right-2 px-2 py-0.5 bg-white/90 rounded text-[11px] font-bold text-slate-800">
-                        ₹{prod.price}
-                      </span>
-                    </div>
-
-                    <div className="p-4 space-y-2">
-                      <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">
-                        {prod.category} • {prod.brand}
-                      </span>
-                      <h3 className="text-sm font-bold text-slate-900 leading-snug line-clamp-1">
-                        {prod.title}
-                      </h3>
-                      <p className="text-xs text-slate-500 line-clamp-2">
-                        {prod.shortDescription}
-                      </p>
-
-                      {/* Highlights preview */}
-                      {prod.highlights && Object.keys(prod.highlights).length > 0 && (
-                        <div className="pt-2">
-                          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
-                            Highlights:
-                          </span>
-                          <div className="flex flex-wrap gap-1">
-                            {Object.entries(prod.highlights).slice(0, 3).map(([k, v]) => (
-                              <span
-                                key={k}
-                                className="text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded"
-                              >
-                                {k}: {v}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="p-4 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between">
-                    <span className="text-xs text-slate-400 font-medium">
-                      {prod.boughtCount} sold • ⭐ {prod.rating}
-                    </span>
+                  All Categories ({products.length})
+                </button>
+                {productCategories.map((category) => {
+                  const count = products.filter((prod) => prod.category === category).length;
+                  return (
                     <button
-                      id={`edit-product-btn-${prod.id}`}
-                      onClick={() => openProductModal(prod)}
-                      className="px-3 py-1.5 bg-white border border-slate-300 hover:border-slate-400 text-slate-700 font-semibold rounded-lg text-xs flex items-center gap-1 transition-colors"
+                      type="button"
+                      key={category}
+                      onClick={() => setProductCategoryFilter(category)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${productCategoryFilter === category
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                     >
-                      <Edit className="w-3.5 h-3.5" /> Edit Product
+                      {category} ({count})
                     </button>
-                  </div>
-                </div>
-              ))}
+                  );
+                })}
+              </div>
             </div>
+
+            {filteredProducts.length === 0 ? (
+              <div className="text-center py-12 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+                <ShoppingBag className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                <p className="text-sm font-semibold text-slate-600">No products in this category</p>
+                <button
+                  type="button"
+                  onClick={() => openProductModal(undefined, productCategoryFilter === 'All' ? undefined : productCategoryFilter)}
+                  className="mt-3 px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-semibold"
+                >
+                  Add Product
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {Array.from(new Set(filteredProducts.map((prod) => prod.category))).map((category) => {
+                  const categoryProducts = filteredProducts.filter((prod) => prod.category === category);
+                  return (
+                    <section key={category} className="space-y-3" id={`admin-product-category-${category}`}>
+                      <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                        <div>
+                          <h3 className="text-sm font-bold text-slate-900">{category}</h3>
+                          <p className="text-[11px] text-slate-500">{categoryProducts.length} product{categoryProducts.length === 1 ? '' : 's'}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => openProductModal(undefined, category)}
+                          className="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded-lg text-xs font-semibold flex items-center gap-1"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Add in this category
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {categoryProducts.map((prod) => (
+                          <div
+                            key={prod.id}
+                            id={`admin-product-card-${prod.id}`}
+                            className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs flex flex-col justify-between"
+                          >
+                            <div>
+                              <div className="aspect-video w-full relative bg-slate-100 overflow-hidden">
+                                <img src={prod.imageUrl} alt={prod.title} className="w-full h-full object-cover" />
+                                <span className="absolute top-2 right-2 px-2 py-0.5 bg-white/90 rounded text-[11px] font-bold text-slate-800">
+                                  ₹{prod.price}
+                                </span>
+                              </div>
+
+                              <div className="p-4 space-y-2">
+                                <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">
+                                  {prod.category} • {prod.brand}
+                                </span>
+                                <h3 className="text-sm font-bold text-slate-900 leading-snug line-clamp-1">{prod.title}</h3>
+                                <p className="text-xs text-slate-500 line-clamp-2">{prod.shortDescription}</p>
+
+                                {prod.highlights && Object.keys(prod.highlights).length > 0 && (
+                                  <div className="pt-2">
+                                    <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">Highlights:</span>
+                                    <div className="flex flex-wrap gap-1">
+                                      {Object.entries(prod.highlights).slice(0, 3).map(([k, v]) => (
+                                        <span key={k} className="text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
+                                          {k}: {v}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="p-4 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between">
+                              <span className="text-xs text-slate-400 font-medium">{prod.boughtCount} sold • ⭐ {prod.rating}</span>
+                              <button
+                                id={`edit-product-btn-${prod.id}`}
+                                onClick={() => openProductModal(prod)}
+                                className="px-3 py-1.5 bg-white border border-slate-300 hover:border-slate-400 text-slate-700 font-semibold rounded-lg text-xs flex items-center gap-1 transition-colors"
+                              >
+                                <Edit className="w-3.5 h-3.5" /> Edit Product
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
@@ -1304,15 +1479,17 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Category *</label>
-                  <input
+                  <select
                     id="admin-form-category"
-                    type="text"
                     required
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value)}
-                    placeholder="e.g. Pottery, Textiles, Basketry"
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs"
-                  />
+                  >
+                    {PRODUCT_CATEGORIES.map((category) => (
+                      <option key={category} value={category}>{category}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Price (₹ INR) *</label>
@@ -1327,6 +1504,21 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   />
                 </div>
               </div>
+
+              {formCategory === 'Other' && (
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Specify Custom Category *</label>
+                  <input
+                    id="admin-form-custom-category"
+                    type="text"
+                    required
+                    value={formCustomCategory}
+                    onChange={(e) => setFormCustomCategory(e.target.value)}
+                    placeholder="e.g. Handmade Leather Goods"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs"
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Image URL *</label>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { SHGProfile, SHGMember, OrderItem, LectureCourse } from '../types';
+import { LanguageSelector } from './LanguageSelector';
 import { SHG_COURSES } from '../data/seedData';
 import {
   GraduationCap,
@@ -9,16 +10,11 @@ import {
   Users,
   IdCard,
   Building,
-  MapPin,
-  Phone,
   Sparkles,
   ExternalLink,
-  Clock,
-  BookOpen,
   Award,
   Check,
   Ban,
-  ArrowRight,
   Plus,
   Trash2,
   Video,
@@ -29,7 +25,9 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
-  CheckCircle2
+  CheckCircle2,
+  CalendarDays,
+  Settings2
 } from 'lucide-react';
 
 interface SHGPortalProps {
@@ -43,6 +41,12 @@ interface SHGPortalProps {
     status: 'In Production' | 'Completed' | 'Cancelled',
     shgId?: string
   ) => Promise<void>;
+  onUpdateShippingDate: (
+    orderId: string,
+    shgId: string,
+    tentativeShipDate: string
+  ) => Promise<void>;
+  onDeleteOrderAssignment?: (orderId: string, shgId: string) => Promise<void>;
   onBackToHome: () => void;
 }
 
@@ -53,12 +57,15 @@ export const SHGPortal: React.FC<SHGPortalProps> = ({
   courses,
   onSaveProfile,
   onUpdateOrderStatus,
+  onUpdateShippingDate,
+  onDeleteOrderAssignment,
   onBackToHome
 }) => {
   const coursesList = courses && courses.length > 0 ? courses : SHG_COURSES;
   // First time login registration state if no profile exists yet
   const [isRegistering, setIsRegistering] = useState<boolean>(!currentSHG);
   const [activeTab, setActiveTab] = useState<'learning' | 'orders'>('learning');
+  const [shippingDates, setShippingDates] = useState<Record<string, string>>({});
 
   // Registration form states: default to clean blank state for a new SHG
   const [groupName, setGroupName] = useState(currentSHG?.groupName || '');
@@ -101,6 +108,20 @@ export const SHGPortal: React.FC<SHGPortalProps> = ({
       setIsRegistering(true);
     }
   }, [currentSHG, activeUserEmail]);
+
+  useEffect(() => {
+    if (!currentSHG) return;
+    const nextDates: Record<string, string> = {};
+    orders.forEach((order) => {
+      const allocation = order.allocations?.find((item) => item.shgId === currentSHG.id);
+      if (allocation?.tentativeShipDate) {
+        nextDates[order.id] = allocation.tentativeShipDate;
+      } else if (order.tentativeShipDate) {
+        nextDates[order.id] = order.tentativeShipDate;
+      }
+    });
+    setShippingDates(nextDates);
+  }, [orders, currentSHG]);
 
   // New member inputs (no personal/government identity documents collected)
   const [newMemberName, setNewMemberName] = useState('');
@@ -379,7 +400,7 @@ export const SHGPortal: React.FC<SHGPortalProps> = ({
   // FIRST TIME LOGIN FORM (as specified in prompt: "on first time login as all detail in form of form. like all each individual names and adhar card.. and each skills and overall skill for the entire group")
   if (isRegistering) {
     return (
-      <div className="min-h-screen bg-slate-50 text-slate-800 py-10 px-4 sm:px-6 lg:px-8">
+      <div className="hs-page-shell min-h-screen text-slate-800 py-10 px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
           <div className="bg-emerald-800 text-white p-6 sm:p-8">
             <div className="flex items-center justify-between mb-2">
@@ -635,19 +656,20 @@ export const SHGPortal: React.FC<SHGPortalProps> = ({
   // i) learning (with video cards, youtube integration, and progress tracker)
   // ii) order to produce (admin assigned orders with photo & quantity, and ability to complete or cancel)
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col">
+    <div className="hs-page-shell min-h-screen text-slate-800 flex flex-col">
       {/* SHG Header */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
+      <header className="hs-nav sticky top-0 z-40 border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
               onClick={onBackToHome}
               className="flex items-center gap-2 text-slate-600 hover:text-slate-900 font-medium"
             >
-              <div className="w-8 h-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center font-bold text-sm">
-                HS
-              </div>
-              <span className="font-semibold text-slate-900 hidden sm:inline">Hunar-Setu</span>
+              <img
+                src={`${import.meta.env.BASE_URL}hunar-setu-logo.png`}
+                alt="Hunar Setu"
+                className="h-12 w-12 object-contain"
+              />
             </button>
             <span className="text-slate-300">|</span>
             <div className="flex items-center gap-2">
@@ -661,6 +683,7 @@ export const SHGPortal: React.FC<SHGPortalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
+            <LanguageSelector variant="navbar" />
             <button
               id="edit-shg-profile-btn"
               onClick={() => setIsRegistering(true)}
@@ -903,6 +926,11 @@ export const SHGPortal: React.FC<SHGPortalProps> = ({
                   const myStatus = myAlloc ? myAlloc.productionStatus : order.productionStatus;
                   const isDistributed = Boolean(order.allocations && order.allocations.length > 1);
                   const myBatchValue = myQty * order.productPrice;
+                  const myShipDate =
+                    myAlloc?.tentativeShipDate ||
+                    shippingDates[order.id] ||
+                    order.tentativeShipDate ||
+                    '';
 
                   return (
                     <div
@@ -928,18 +956,66 @@ export const SHGPortal: React.FC<SHGPortalProps> = ({
                             </span>
                           </div>
 
-                          {/* Production Status Badge */}
-                          <span
-                            className={`text-xs font-bold px-2.5 py-1 rounded-full ${
-                              myStatus === 'Completed'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : myStatus === 'Cancelled'
-                                ? 'bg-rose-100 text-rose-800'
-                                : 'bg-amber-100 text-amber-800 animate-pulse'
-                            }`}
-                          >
-                            Status: {myStatus}
-                          </span>
+                          <div className="flex items-center gap-3 shrink-0">
+                            {myStatus === 'Cancelled' ? (
+                              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800">
+                                Cancelled
+                              </span>
+                            ) : (
+                              <div className="w-[188px] space-y-1.5">
+                                <div className="hs-status-stepper" aria-label={`Production status: ${myStatus}`}>
+                                  {[
+                                    { label: 'Assigned', status: 'Assigned' },
+                                    { label: 'In Production', status: 'In Production' },
+                                    { label: 'Completed', status: 'Completed' }
+                                  ].map((step, index) => {
+                                    const currentIndex =
+                                      myStatus === 'Completed'
+                                        ? 2
+                                        : myStatus === 'In Production'
+                                        ? 1
+                                        : 0;
+                                    const active = index <= currentIndex;
+                                    const tone =
+                                      step.status === 'Completed'
+                                        ? 'completed'
+                                        : step.status === 'In Production'
+                                        ? 'production'
+                                        : 'assigned';
+                                    return (
+                                      <div
+                                        key={step.status}
+                                        className={`hs-status-step ${active ? `active ${tone}` : ''}`}
+                                      >
+                                        {index > 0 && <div className="hs-status-line" />}
+                                        <div className="hs-status-dot" title={step.label}>
+                                          {index < currentIndex || (index === currentIndex && step.status === 'Completed') ? (
+                                            <Check className="w-2.5 h-2.5" />
+                                          ) : (
+                                            <span className="w-1 h-1 rounded-full bg-current" />
+                                          )}
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                                <span className="block text-right text-[9px] font-bold text-slate-500">{myStatus}</span>
+                              </div>
+                            )}
+                            <button
+                              type="button"
+                              id={`shg-order-delete-${order.id}`}
+                              onClick={() => {
+                                if (window.confirm(`Delete this order batch for ${currentSHG?.groupName || 'your SHG'}?`)) {
+                                  void onDeleteOrderAssignment?.(order.id, currentSHG?.id || '');
+                                }
+                              }}
+                              className="w-8 h-8 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors"
+                              title="Delete assigned order"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
                         </div>
 
                         {/* Photo & Quantity Display */}
@@ -995,23 +1071,68 @@ export const SHGPortal: React.FC<SHGPortalProps> = ({
                             </span>
                           </div>
                         </div>
+
+                        <div className="mt-3 rounded-xl border border-blue-100 bg-blue-50/70 p-3">
+                          <div className="flex items-center gap-2 mb-2">
+                            <CalendarDays className="w-4 h-4 text-blue-700" />
+                            <span className="text-xs font-bold text-slate-800">Tentative Shipping Date</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="date"
+                              value={shippingDates[order.id] || myShipDate}
+                              min={new Date().toISOString().slice(0, 10)}
+                              onChange={(event) =>
+                                setShippingDates((previous) => ({
+                                  ...previous,
+                                  [order.id]: event.target.value
+                                }))
+                              }
+                              className="h-9 flex-1 min-w-0 rounded-lg border border-blue-200 bg-white px-2.5 text-xs font-semibold text-slate-800"
+                              aria-label={`Tentative shipping date for order ${order.id}`}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const selectedDate = shippingDates[order.id] || myShipDate;
+                                if (!selectedDate) {
+                                  window.alert('Please select a tentative shipping date.');
+                                  return;
+                                }
+                                void onUpdateShippingDate(order.id, currentSHG?.id || '', selectedDate);
+                              }}
+                              disabled={!currentSHG}
+                              className="h-9 px-3 rounded-lg border border-blue-200 bg-white text-blue-700 hover:bg-blue-100 text-[11px] font-bold transition-colors disabled:opacity-50"
+                            >
+                              Save Date
+                            </button>
+                          </div>
+                        </div>
                       </div>
 
                       {/* Powers to Select Complete or Cancel as requested in prompt */}
-                      <div className="p-4 border-t border-slate-100 bg-slate-50/80 flex items-center gap-3">
+                      <div className="p-4 border-t border-slate-100 bg-slate-50/80 grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <button
                           id={`shg-order-cancel-${order.id}`}
                           onClick={() => onUpdateOrderStatus(order.id, 'Cancelled', currentSHG?.id)}
                           disabled={myStatus === 'Cancelled'}
-                          className="flex-1 py-2 px-3 border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold rounded-lg flex items-center justify-center gap-1 transition-colors disabled:opacity-50"
+                          className="py-2 px-3 border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold rounded-lg flex items-center justify-center gap-1 transition-colors disabled:opacity-50"
                         >
                           <Ban className="w-3.5 h-3.5" /> Cancel Batch
+                        </button>
+                        <button
+                          id={`shg-order-process-${order.id}`}
+                          onClick={() => onUpdateOrderStatus(order.id, 'In Production', currentSHG?.id)}
+                          disabled={myStatus === 'In Production' || myStatus === 'Completed' || myStatus === 'Cancelled'}
+                          className="py-2 px-3 border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold rounded-lg flex items-center justify-center gap-1 transition-colors disabled:opacity-50"
+                        >
+                          <Settings2 className="w-3.5 h-3.5" /> Process
                         </button>
                         <button
                           id={`shg-order-complete-${order.id}`}
                           onClick={() => onUpdateOrderStatus(order.id, 'Completed', currentSHG?.id)}
                           disabled={myStatus === 'Completed'}
-                          className="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-1 shadow-sm transition-all disabled:opacity-50"
+                          className="py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-1 shadow-sm transition-all disabled:opacity-50"
                         >
                           <Check className="w-3.5 h-3.5" /> Mark Completed
                         </button>

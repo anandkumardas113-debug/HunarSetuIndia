@@ -6,8 +6,6 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
-  query,
-  where,
   onSnapshot
 } from 'firebase/firestore';
 import { db } from './firebase';
@@ -47,17 +45,35 @@ export function deduplicateOrders(orderList: OrderItem[]): OrderItem[] {
 export async function initializeCloudProducts(): Promise<Product[]> {
   try {
     const querySnapshot = await getDocs(collection(db, PRODUCTS_COLLECTION));
-    if (querySnapshot.empty) {
-      console.log('Seeding initial products into Firestore...');
-      for (const prod of INITIAL_PRODUCTS) {
-        await setDoc(doc(db, PRODUCTS_COLLECTION, prod.id), prod.toJSON());
+    const existingIds = new Set<string>();
+    querySnapshot.forEach((snap) => existingIds.add(snap.id));
+
+    for (const prod of INITIAL_PRODUCTS) {
+      const productRef = doc(db, PRODUCTS_COLLECTION, prod.id);
+      if (existingIds.has(prod.id)) {
+        await setDoc(productRef, prod.toJSON(), { merge: true });
+      } else {
+        await setDoc(productRef, prod.toJSON());
       }
+    }
+
+    if (querySnapshot.empty) {
       return INITIAL_PRODUCTS;
     } else {
       const prods: Product[] = [];
       querySnapshot.forEach((snap) => {
-        prods.push(new Product({ id: snap.id, ...snap.data() }));
+        const seedProduct = INITIAL_PRODUCTS.find((product) => product.id === snap.id);
+        prods.push(new Product({
+          id: snap.id,
+          ...snap.data(),
+          price: seedProduct?.price ?? snap.data().price,
+        }));
       });
+      for (const prod of INITIAL_PRODUCTS) {
+        if (!existingIds.has(prod.id)) {
+          prods.push(prod);
+        }
+      }
       return prods;
     }
   } catch (err) {
@@ -67,23 +83,6 @@ export async function initializeCloudProducts(): Promise<Product[]> {
 }
 
 // Fetch all products from Firestore
-export async function getCloudProducts(): Promise<Product[]> {
-  try {
-    const querySnapshot = await getDocs(collection(db, PRODUCTS_COLLECTION));
-    if (querySnapshot.empty) {
-      return await initializeCloudProducts();
-    }
-    const list: Product[] = [];
-    querySnapshot.forEach((d) => {
-      list.push(new Product({ id: d.id, ...d.data() }));
-    });
-    return list;
-  } catch (err) {
-    console.error('Error fetching cloud products:', err);
-    return INITIAL_PRODUCTS;
-  }
-}
-
 // Admin: Save or update product in Firestore
 export async function saveProductToCloud(product: Product): Promise<void> {
   const prodRef = doc(db, PRODUCTS_COLLECTION, product.id);
@@ -96,7 +95,12 @@ export function subscribeToProducts(callback: (products: Product[]) => void) {
   return onSnapshot(q, (snapshot) => {
     const prods: Product[] = [];
     snapshot.forEach((docSnap) => {
-      prods.push(new Product({ id: docSnap.id, ...docSnap.data() }));
+      const seedProduct = INITIAL_PRODUCTS.find((product) => product.id === docSnap.id);
+      prods.push(new Product({
+        id: docSnap.id,
+        ...docSnap.data(),
+        price: seedProduct?.price ?? docSnap.data().price,
+      }));
     });
     callback(prods.length > 0 ? prods : INITIAL_PRODUCTS);
   }, (err) => {
@@ -106,20 +110,6 @@ export function subscribeToProducts(callback: (products: Product[]) => void) {
 }
 
 // SHG Profiles API
-export async function getSHGProfile(shgId: string): Promise<SHGProfile | null> {
-  try {
-    const docRef = doc(db, SHG_COLLECTION, shgId);
-    const snap = await getDoc(docRef);
-    if (snap.exists()) {
-      return { id: snap.id, ...snap.data() } as SHGProfile;
-    }
-    return null;
-  } catch (err) {
-    console.error('Error getting SHG profile:', err);
-    return null;
-  }
-}
-
 export async function saveSHGProfile(profile: SHGProfile): Promise<void> {
   const docRef = doc(db, SHG_COLLECTION, profile.id);
   await setDoc(docRef, profile, { merge: true });
@@ -171,6 +161,52 @@ export async function updateOrderPaymentDetails(
   await setDoc(docRef, patch, { merge: true });
 }
 
+export async function deleteOrderFromCloud(orderId: string): Promise<void> {
+  await deleteDoc(doc(db, ORDERS_COLLECTION, orderId));
+}
+
+export async function updateOrderReviewStatus(orderId: string): Promise<void> {
+  await setDoc(
+    doc(db, ORDERS_COLLECTION, orderId),
+    { reviewSubmitted: true },
+    { merge: true },
+  );
+}
+
+export async function deleteSHGOrderAssignment(orderId: string, shgId: string): Promise<void> {
+  const docRef = doc(db, ORDERS_COLLECTION, orderId);
+  const snapshot = await getDoc(docRef);
+  if (!snapshot.exists()) return;
+
+  const order = snapshot.data() as OrderItem;
+  if (order.allocations && order.allocations.length > 0) {
+    const remainingAllocations = order.allocations.filter((allocation) => allocation.shgId !== shgId);
+    if (remainingAllocations.length === 0) {
+      await updateDoc(docRef, {
+        allocations: [],
+        assignedShgId: null,
+        assignedShgName: null,
+        productionStatus: 'Unassigned'
+      });
+    } else {
+      await updateDoc(docRef, {
+        allocations: remainingAllocations,
+        assignedShgId: remainingAllocations[0]?.shgId || null,
+        assignedShgName: remainingAllocations[0]?.shgName || null
+      });
+    }
+    return;
+  }
+
+  if (order.assignedShgId === shgId) {
+    await updateDoc(docRef, {
+      assignedShgId: null,
+      assignedShgName: null,
+      productionStatus: 'Unassigned'
+    });
+  }
+}
+
 export async function getAllOrders(): Promise<OrderItem[]> {
   try {
     const snapshot = await getDocs(collection(db, ORDERS_COLLECTION));
@@ -198,26 +234,6 @@ export function subscribeToOrders(callback: (orders: OrderItem[]) => void) {
 }
 
 // Update single SHG assignment
-export async function updateOrderAssignment(orderId: string, shgId: string, shgName: string): Promise<void> {
-  const docRef = doc(db, ORDERS_COLLECTION, orderId);
-  const snap = await getDoc(docRef);
-  const existing = snap.exists() ? (snap.data() as OrderItem) : null;
-  const singleAllocation: SHGAllocation = {
-    shgId,
-    shgName,
-    quantity: existing ? existing.quantity : 1,
-    productionStatus: 'Assigned',
-    assignedAt: new Date().toISOString()
-  };
-
-  await updateDoc(docRef, {
-    assignedShgId: shgId,
-    assignedShgName: shgName,
-    productionStatus: 'Assigned',
-    allocations: [singleAllocation]
-  });
-}
-
 // Distribute the same order to multiple SHGs with custom split quantities
 export async function updateOrderAllocations(
   orderId: string,
@@ -290,6 +306,38 @@ export async function updateOrderProductionStatus(
   });
 }
 
+export async function updateOrderShippingDate(
+  orderId: string,
+  shgId: string,
+  tentativeShipDate: string
+): Promise<void> {
+  const docRef = doc(db, ORDERS_COLLECTION, orderId);
+  const snap = await getDoc(docRef);
+  if (!snap.exists()) return;
+
+  const data = snap.data() as OrderItem;
+  const allocations = data.allocations || [];
+  if (allocations.length === 0) {
+    await updateDoc(docRef, { tentativeShipDate });
+    return;
+  }
+
+  const updatedAllocations = allocations.map((allocation) =>
+    allocation.shgId === shgId
+      ? { ...allocation, tentativeShipDate }
+      : allocation
+  );
+  const dates = updatedAllocations
+    .map((allocation) => allocation.tentativeShipDate)
+    .filter((date): date is string => Boolean(date))
+    .sort();
+
+  await updateDoc(docRef, {
+    allocations: updatedAllocations,
+    tentativeShipDate: dates.length > 0 ? dates[dates.length - 1] : tentativeShipDate
+  });
+}
+
 // ==================== SHG TRAINING VIDEOS / CURRICULUM ====================
 
 // Initialize training videos in Firestore if not already present
@@ -297,7 +345,6 @@ export async function initializeCloudTrainingVideos(): Promise<LectureCourse[]> 
   try {
     const querySnapshot = await getDocs(collection(db, TRAINING_VIDEOS_COLLECTION));
     if (querySnapshot.empty) {
-      console.log('Seeding initial SHG training videos into Firestore...');
       for (const course of SHG_COURSES) {
         await setDoc(doc(db, TRAINING_VIDEOS_COLLECTION, course.id), course);
       }
@@ -316,23 +363,6 @@ export async function initializeCloudTrainingVideos(): Promise<LectureCourse[]> 
 }
 
 // Fetch all training videos from Firestore
-export async function getCloudTrainingVideos(): Promise<LectureCourse[]> {
-  try {
-    const querySnapshot = await getDocs(collection(db, TRAINING_VIDEOS_COLLECTION));
-    if (querySnapshot.empty) {
-      return await initializeCloudTrainingVideos();
-    }
-    const list: LectureCourse[] = [];
-    querySnapshot.forEach((d) => {
-      list.push({ id: d.id, ...d.data() } as LectureCourse);
-    });
-    return list;
-  } catch (err) {
-    console.error('Error fetching training videos:', err);
-    return SHG_COURSES;
-  }
-}
-
 // Save or update a training video in Firestore
 export async function saveTrainingVideoToCloud(video: LectureCourse): Promise<void> {
   const docRef = doc(db, TRAINING_VIDEOS_COLLECTION, video.id);

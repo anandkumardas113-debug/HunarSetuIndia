@@ -8,6 +8,8 @@ export interface ReviewItem {
   rating: number;
   date: string;
   comment: string;
+  verifiedBuyer?: boolean;
+  orderId?: string;
 }
 
 export class Product {
@@ -114,6 +116,7 @@ export interface SHGAllocation {
   quantity: number; // Allocated quantity to this specific SHG
   productionStatus: 'Assigned' | 'In Production' | 'Completed' | 'Cancelled';
   assignedAt?: string;
+  tentativeShipDate?: string;
   notes?: string;
 }
 
@@ -141,7 +144,9 @@ export interface OrderItem {
   assignedShgName?: string;
   productionStatus: 'Unassigned' | 'Assigned' | 'In Production' | 'Completed' | 'Cancelled';
   allocations?: SHGAllocation[]; // Support distributing the same order to multiple SHGs
+  tentativeShipDate?: string;
   orderDate: string;
+  reviewSubmitted?: boolean;
 }
 
 export interface UserAccount {

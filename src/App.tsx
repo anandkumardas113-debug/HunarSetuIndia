@@ -1,12 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { LandingHero } from './components/LandingHero';
 import { SHGPortal } from './components/SHGPortal';
 import { BuyerPortal } from './components/BuyerPortal';
 import { AdminPortal } from './components/AdminPortal';
+import { SupportPage, SupportPageType } from './components/SupportPage';
 import { Product, SHGProfile, OrderItem, SHGAllocation, LectureCourse } from './types';
 import {
   initializeCloudProducts,
-  getCloudProducts,
   saveProductToCloud,
   subscribeToProducts,
   getAllSHGs,
@@ -16,12 +16,13 @@ import {
   createOrder,
   updateOrderPaymentDetails,
   subscribeToOrders,
-  updateOrderAssignment,
   updateOrderAllocations,
   updateOrderProductionStatus,
+  updateOrderShippingDate,
+  deleteOrderFromCloud,
+  deleteSHGOrderAssignment,
   deduplicateOrders,
   initializeCloudTrainingVideos,
-  getCloudTrainingVideos,
   saveTrainingVideoToCloud,
   deleteTrainingVideoFromCloud,
   subscribeToTrainingVideos
@@ -33,6 +34,21 @@ export default function App() {
   // Per requirement: "also it has three login things ..for all three login completely separate the page and make everything fromm newly started page after each three login"
   const [currentRole, setCurrentRole] = useState<'shg' | 'buyer' | 'admin' | null>(null);
   const [activeUserEmail, setActiveUserEmail] = useState<string>('');
+  const [supportPage, setSupportPage] = useState<SupportPageType | null>(() => {
+    const hash = window.location.hash;
+    const match = /^#\/(faq|privacy|terms|refund)$/.exec(hash);
+    return match ? (match[1] as SupportPageType) : null;
+  });
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      const match = /^#\/(faq|privacy|terms|refund)$/.exec(window.location.hash);
+      setSupportPage(match ? (match[1] as SupportPageType) : null);
+      if (match) setCurrentRole(null);
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
 
   // Data states synced with Cloud Firestore
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
@@ -40,7 +56,6 @@ export default function App() {
   const [shgList, setShgList] = useState<SHGProfile[]>([]);
   const [courses, setCourses] = useState<LectureCourse[]>(SHG_COURSES);
   const [currentSHG, setCurrentSHG] = useState<SHGProfile | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
 
   // Initialize and subscribe to Firestore on mount
   useEffect(() => {
@@ -51,7 +66,6 @@ export default function App() {
 
     async function initDatabase() {
       try {
-        setLoading(true);
         // Ensure products are in cloud
         const initialProds = await initializeCloudProducts();
         setProducts(initialProds);
@@ -85,8 +99,6 @@ export default function App() {
         });
       } catch (err) {
         console.warn('Database initialization caught error, using local fallback:', err);
-      } finally {
-        setLoading(false);
       }
     }
 
@@ -140,6 +152,8 @@ export default function App() {
 
   const handleBackToHome = () => {
     setCurrentRole(null);
+    setSupportPage(null);
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -220,6 +234,34 @@ export default function App() {
     );
   };
 
+  const handleDeleteOrder = async (orderId: string) => {
+    await deleteOrderFromCloud(orderId);
+    setOrders((prev) => prev.filter((order) => order.id !== orderId));
+  };
+
+  const handleDeleteSHGOrderAssignment = async (orderId: string, shgId: string) => {
+    await deleteSHGOrderAssignment(orderId, shgId);
+    setOrders((prev) =>
+      prev.map((order) => {
+        if (order.id !== orderId) return order;
+        if (order.allocations && order.allocations.length > 0) {
+          const allocations = order.allocations.filter((allocation) => allocation.shgId !== shgId);
+          return {
+            ...order,
+            allocations,
+            assignedShgId: allocations[0]?.shgId,
+            assignedShgName: allocations[0]?.shgName,
+            productionStatus: allocations.length === 0 ? 'Unassigned' : order.productionStatus
+          };
+        }
+        if (order.assignedShgId === shgId) {
+          return { ...order, assignedShgId: undefined, assignedShgName: undefined, productionStatus: 'Unassigned' };
+        }
+        return order;
+      })
+    );
+  };
+
   // SHG profile save
   const handleSaveSHGProfile = async (profile: SHGProfile) => {
     await saveSHGProfile(profile);
@@ -268,6 +310,34 @@ export default function App() {
           return { ...o, productionStatus: status };
         })
       )
+    );
+  };
+
+  const handleUpdateShippingDate = async (
+    orderId: string,
+    shgId: string,
+    tentativeShipDate: string
+  ) => {
+    await updateOrderShippingDate(orderId, shgId, tentativeShipDate);
+    setOrders((prev) =>
+      prev.map((order) => {
+        if (order.id !== orderId) return order;
+        const allocations = order.allocations?.map((allocation) =>
+          allocation.shgId === shgId
+            ? { ...allocation, tentativeShipDate }
+            : allocation
+        );
+        const dates =
+          allocations
+            ?.map((allocation) => allocation.tentativeShipDate)
+            .filter((date): date is string => Boolean(date))
+            .sort() || [];
+        return {
+          ...order,
+          allocations,
+          tentativeShipDate: dates.length > 0 ? dates[dates.length - 1] : tentativeShipDate
+        };
+      })
     );
   };
 
@@ -332,6 +402,15 @@ export default function App() {
   };
 
   // Completely separate page view routing per requirement
+  if (supportPage) {
+    return (
+      <SupportPage
+        page={supportPage}
+        onBackToHome={handleBackToHome}
+      />
+    );
+  }
+
   if (currentRole === 'shg') {
     return (
       <SHGPortal
@@ -341,6 +420,8 @@ export default function App() {
         courses={courses}
         onSaveProfile={handleSaveSHGProfile}
         onUpdateOrderStatus={handleUpdateOrderStatus}
+        onUpdateShippingDate={handleUpdateShippingDate}
+        onDeleteOrderAssignment={handleDeleteSHGOrderAssignment}
         onBackToHome={handleBackToHome}
       />
     );
@@ -350,10 +431,11 @@ export default function App() {
     return (
       <BuyerPortal
         products={products}
+        orders={orders}
         activeUserEmail={activeUserEmail}
-        onOrderSuccess={() => {}}
         onPlaceOrder={handlePlaceOrder}
         onUpdateOrderPayment={handleUpdateOrderPayment}
+        onDeleteOrder={handleDeleteOrder}
         onBackToHome={handleBackToHome}
       />
     );

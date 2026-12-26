@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { OrderItem, Product } from '../types';
+import { useTranslation } from 'react-i18next';
+import { LanguageSelector } from './LanguageSelector';
 import {
   ArrowLeft,
   Lock,
@@ -85,7 +87,6 @@ export interface CompletePaymentViewProps {
       >
     >
   ) => Promise<void>;
-  onOrderSuccess: () => void;
   onBack: () => void;
   onDone: () => void;
 }
@@ -106,10 +107,10 @@ export const CompletePaymentView: React.FC<CompletePaymentViewProps> = ({
   onChangeBuyerDetails,
   onPlaceOrder,
   onUpdateOrderPayment,
-  onOrderSuccess,
   onBack,
   onDone
 }) => {
+  const { t } = useTranslation();
   const [selectedTab, setSelectedTab] = useState<PaymentTab>('upi');
   const [quantity, setQuantity] = useState<number>(initialQuantity);
   const [artisanTip, setArtisanTip] = useState<number>(0);
@@ -206,7 +207,6 @@ export const CompletePaymentView: React.FC<CompletePaymentViewProps> = ({
           setPaymentMethodUsed(res.paymentMethod || 'upi');
           setPaidAmountInInr(totalPayable);
           setPaymentPhase('success');
-          onOrderSuccess();
         } else if (res.paymentStatus === 'Failed') {
           setPaymentPhase('failed');
           setPaymentMessage(res.paymentError || 'UPI payment failed.');
@@ -216,7 +216,7 @@ export const CompletePaymentView: React.FC<CompletePaymentViewProps> = ({
       }
     }, 3500);
     return () => window.clearInterval(interval);
-  }, [qrImageUrl, paymentPhase, activeOrderId, onUpdateOrderPayment, onOrderSuccess, totalPayable]);
+  }, [qrImageUrl, paymentPhase, activeOrderId, onUpdateOrderPayment, totalPayable]);
 
   const formatTimer = (sec: number) => {
     const mins = Math.floor(sec / 60);
@@ -373,7 +373,6 @@ export const CompletePaymentView: React.FC<CompletePaymentViewProps> = ({
               setPaymentMethodUsed(verification.method || method);
               setPaidAmountInInr(verification.amountInInr || orderResponse.amountInInr);
               setPaymentPhase('success');
-              onOrderSuccess();
             } else if (verification.paymentStatus === 'Pending') {
               setPaymentPhase('pending');
               setPaymentMessage(
@@ -481,7 +480,6 @@ export const CompletePaymentView: React.FC<CompletePaymentViewProps> = ({
       setPaidAmountInInr(codRes.amountInInr);
       setPaymentMethodUsed('cod');
       setPaymentPhase('success');
-      onOrderSuccess();
     } catch (err) {
       setPaymentPhase('failed');
       setPaymentMessage(err instanceof Error ? err.message : 'Unable to place Cash on Delivery order.');
@@ -506,7 +504,6 @@ export const CompletePaymentView: React.FC<CompletePaymentViewProps> = ({
 
       if (res.paymentStatus === 'Paid') {
         setPaymentPhase('success');
-        onOrderSuccess();
       } else if (res.paymentStatus === 'Failed') {
         setPaymentPhase('failed');
         setPaymentMessage(res.paymentError || 'Payment failed.');
@@ -590,9 +587,9 @@ export const CompletePaymentView: React.FC<CompletePaymentViewProps> = ({
   const qrProgressPercent = Math.max(4, Math.min(100, Math.round((qrSecondsLeft / 299) * 100)));
 
   return (
-    <div className="fixed inset-0 z-60 bg-slate-100/95 backdrop-blur-xs overflow-y-auto">
+    <div className="hs-page-shell fixed inset-0 z-60 bg-slate-100/95 backdrop-blur-xs overflow-y-auto">
       {/* Top E-Commerce Payment Header */}
-      <header className="sticky top-0 z-20 bg-white border-b border-slate-200 shadow-2xs">
+      <header className="hs-nav sticky top-0 z-20 border-b border-slate-200/80">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -606,18 +603,19 @@ export const CompletePaymentView: React.FC<CompletePaymentViewProps> = ({
             </button>
             <div className="min-w-0">
               <h2 className="text-base sm:text-lg font-bold text-slate-900 truncate">
-                Complete Payment
+                {t('checkout.completePayment')}
               </h2>
               <p className="text-[11px] text-slate-500 truncate">
-                {product.title} • {quantity} unit(s)
+                {product.title} • {quantity}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <LanguageSelector variant="navbar" />
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700">
               <Lock className="w-3.5 h-3.5 text-emerald-700" />
-              100% Secure
+              {t('checkout.secureBadge')}
             </span>
           </div>
         </div>

@@ -48,7 +48,8 @@ https://anna748842.github.io/Hunar-Setu/
 
 * **Node.js** — Backend runtime
 * **Express.js** — Server-side application and APIs
-* **MongoDB** — Database management
+* **Firebase / Firestore** — Authentication data and application database
+* **Razorpay** — Secure payment processing
 * **REST APIs** — Frontend-backend communication
 
 ### Tools & Platforms
@@ -63,39 +64,15 @@ https://anna748842.github.io/Hunar-Setu/
 ## 📂 Project Structure
 
 ```text
-Hunar-Setu/
-│
-├── client/
-│   ├── public/
-│   │   ├── assets/
-│   │   └── images/
-│   │
-│   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── assets/
-│   │   └── ...
-│   │
-│   ├── package.json
-│   └── ...
-│
-├── server/
-│   ├── server.js
-│   ├── routes/
-│   ├── models/
-│   └── ...
-│
-├── screenshots/
-│   ├── home.png
-│   ├── marketplace.png
-│   └── mobile.png
-│
-├── package.json
-├── README.md
-└── ...
+src/
+  components/   # Landing, buyer, SHG, admin, auth, and payment views
+  data/         # Seed products and training courses
+  lib/          # Firebase, Cloud, YouTube, and Razorpay integrations
+  types/        # Shared TypeScript models
+backend/
+  src/          # Express API, Razorpay, order store, and Firestore sync
+  tests/        # Backend payment integration tests
 ```
-
-> The exact structure may vary depending on the current version of the project.
 
 ---
 

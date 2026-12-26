@@ -9,8 +9,7 @@ import {
   AlertCircle,
   Wand2,
   CheckCircle2,
-  Sparkles,
-  ArrowRight
+  ArrowRight,
 } from 'lucide-react';
 import {
   authenticateUserWithPassword,
@@ -24,6 +23,7 @@ interface RoleAuthModalProps {
   onSuccess: (email: string) => void;
   onGoogleAuth: (role: 'shg' | 'buyer') => Promise<void>;
   googleLoading: boolean;
+  googleError?: string;
 }
 
 export const RoleAuthModal: React.FC<RoleAuthModalProps> = ({
@@ -31,7 +31,8 @@ export const RoleAuthModal: React.FC<RoleAuthModalProps> = ({
   onClose,
   onSuccess,
   onGoogleAuth,
-  googleLoading
+  googleLoading,
+  googleError = ''
 }) => {
   const [mode, setMode] = useState<'signin' | 'register'>('signin');
   const [email, setEmail] = useState<string>('');
@@ -432,8 +433,14 @@ export const RoleAuthModal: React.FC<RoleAuthModalProps> = ({
             <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
             <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
           </svg>
-          Sign in with Google
+          {googleLoading ? 'Opening Google account chooser...' : 'Sign in with Google'}
         </button>
+        {googleError && (
+          <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <span>{googleError}</span>
+          </div>
+        )}
       </div>
     </div>
   );
