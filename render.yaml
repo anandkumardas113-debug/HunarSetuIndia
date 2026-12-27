@@ -17,7 +17,7 @@ services:
       - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
       - key: ALLOWED_ORIGINS
-        value: https://annna4163-ai.github.io
+        value: https://anandkumardas113-debug.github.io
       - key: FIREBASE_PROJECT_ID
         value: prefab-gizmo-1pthm
       - key: FIREBASE_DATABASE_ID
