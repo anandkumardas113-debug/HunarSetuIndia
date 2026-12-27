@@ -5,7 +5,7 @@ import { defineConfig } from 'vite';
 
 export default defineConfig(() => {
   return {
-    base: '/hunarsetuindia/',
+    base: '/HunarSetuIndia/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
