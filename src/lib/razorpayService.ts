@@ -112,6 +112,7 @@ let razorpayScriptPromise: Promise<void> | null = null;
 
 export function getApiBaseUrl(): string {
   const configured = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();
+  const productionFallback = 'https://hunar-setu-payment-backend.onrender.com';
   const isDev = import.meta.env.DEV;
   const browserHost = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
 
@@ -126,14 +127,15 @@ export function getApiBaseUrl(): string {
     ) {
       return `http://${browserHost}:5000`;
     }
-    return configured.replace(/\/+$/, '');
+    return configured
+      .replace(/\/+$/, '')
+      .replace(/\/api\/health$/, '')
+      .replace(/\/api$/, '');
   }
   if (isDev) {
     return `http://${browserHost}:5000`;
   }
-  throw new Error(
-    'Payment backend URL is not configured. Set VITE_API_BASE_URL during frontend build.'
-  );
+  return productionFallback;
 }
 
 export function loadRazorpayCheckoutScript(): Promise<void> {

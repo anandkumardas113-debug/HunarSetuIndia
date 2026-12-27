@@ -28,7 +28,7 @@ export function getConfig(overrides = {}) {
   const rawOrigins =
     overrides.allowedOrigins ??
     process.env.ALLOWED_ORIGINS ??
-    'http://localhost:3000,http://localhost:5173,https://annna4163-ai.github.io';
+    'http://localhost:3000,http://localhost:5173,https://anandkumardas113-debug.github.io,https://annna4163-ai.github.io';
 
   const allowedOrigins = Array.isArray(rawOrigins)
     ? rawOrigins.map((origin) => String(origin).trim().toLowerCase().replace(/\/+$/, '')).filter(Boolean)

@@ -27,7 +27,7 @@ All Razorpay secret keys (`RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`) stay
    RAZORPAY_KEY_ID=rzp_test_xxxxxxxxxxxx
    RAZORPAY_KEY_SECRET=xxxxxxxxxxxxxxxxxxxx
    RAZORPAY_WEBHOOK_SECRET=your_local_webhook_secret
-   ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173,https://annna4163-ai.github.io
+   ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173,https://anandkumardas113-debug.github.io,https://annna4163-ai.github.io
    ```
 
 3. **Start Backend & Frontend**
@@ -58,7 +58,7 @@ All Razorpay secret keys (`RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`) stay
    - `RAZORPAY_KEY_ID` = `rzp_test_...` (replace with `rzp_live_...` when going live)
    - `RAZORPAY_KEY_SECRET` = your Razorpay secret key
    - `RAZORPAY_WEBHOOK_SECRET` = a strong random secret you also paste into Razorpay Webhooks
-   - `ALLOWED_ORIGINS` = `https://annna4163-ai.github.io` (lowercase origin without trailing slash)
+   - `ALLOWED_ORIGINS` = `https://anandkumardas113-debug.github.io,https://annna4163-ai.github.io` (comma-separated origins, no trailing slashes)
 4. Deploy and verify `https://<your-render-service>.onrender.com/api/health` returns:
    ```json
    { "ok": true, "mode": "test", "razorpayConfigured": true, "webhookConfigured": true }

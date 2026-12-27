@@ -121,6 +121,41 @@ test('example webhook secret placeholder is treated as unconfigured', () => {
   assert.equal(config.razorpayWebhookSecret, '');
 });
 
+test('health aliases, JSON 404, and GitHub Pages CORS are configured', async (t) => {
+  const config = getConfig({
+    nodeEnv: 'production',
+    allowedOrigins: [
+      'https://anandkumardas113-debug.github.io',
+      'https://annna4163-ai.github.io'
+    ]
+  });
+  const app = createApp({ config });
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const apiBase = `http://127.0.0.1:${server.address().port}`;
+
+  for (const path of ['/api/health', '/health']) {
+    const res = await fetch(`${apiBase}${path}`);
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).ok, true);
+  }
+
+  const corsRes = await fetch(`${apiBase}/api/health`, {
+    headers: { Origin: 'https://anandkumardas113-debug.github.io' }
+  });
+  assert.equal(corsRes.status, 200);
+  assert.equal(
+    corsRes.headers.get('access-control-allow-origin'),
+    'https://anandkumardas113-debug.github.io'
+  );
+
+  const missingRes = await fetch(`${apiBase}/missing-route`);
+  assert.equal(missingRes.status, 404);
+  assert.equal((await missingRes.json()).ok, false);
+});
+
 async function startTestHarness() {
   const rzpState = {
     orderSeq: 0,

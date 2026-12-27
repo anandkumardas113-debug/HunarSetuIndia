@@ -217,7 +217,7 @@ export function createApp(deps = {}) {
   });
   app.use('/api/payments', paymentLimiter);
 
-  app.get('/api/health', (_req, res) => {
+  const healthHandler = (_req, res) => {
     res.json({
       ok: true,
       service: 'hunar-setu-payment-backend',
@@ -225,7 +225,10 @@ export function createApp(deps = {}) {
       razorpayConfigured: config.isConfigured,
       webhookConfigured: Boolean(config.razorpayWebhookSecret)
     });
-  });
+  };
+
+  app.get('/api/health', healthHandler);
+  app.get('/health', healthHandler);
 
   app.post('/api/payments/validate-coupon', (req, res) => {
     const { couponCode, subtotal } = req.body || {};
@@ -768,6 +771,14 @@ export function createApp(deps = {}) {
     } catch (err) {
       return res.status(500).json({ ok: false, error: err.message });
     }
+  });
+
+  app.use((req, res) => {
+    return res.status(404).json({
+      ok: false,
+      error: 'Not found',
+      path: req.originalUrl
+    });
   });
 
   app.use((err, _req, res, _next) => {
