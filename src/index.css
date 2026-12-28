@@ -628,11 +628,11 @@ select:focus {
 
 /* ---------- Responsive ---------- */
 
-@media (max-width: 768px) {
+/* @media (max-width: 768px) {
   .hs-section {
     padding-top: 60px;
     padding-bottom: 60px;
-  }
+  } */
 
   .hs-stat {
     padding: 18px;
