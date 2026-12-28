@@ -17,8 +17,9 @@ services:
       - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
       - key: ALLOWED_ORIGINS
-        value: https://anandkumardas113-debug.github.io/HunarSetuIndia/
+        value: https://anandkumardas113-debug.github.io,https://annna4163-ai.github.io
       - key: FIREBASE_PROJECT_ID
         value: prefab-gizmo-1pthm
       - key: FIREBASE_DATABASE_ID
         value: ai-studio-5956e0bf-1564-40e3-9b77-ddc31a100a91
+

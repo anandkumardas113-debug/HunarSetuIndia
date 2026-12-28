@@ -1,7 +1,7 @@
 # Hunar-Setu — Razorpay UPI Payment & Deployment Guide
 
 Hunar-Setu runs with a split deployment:
-- **Frontend (Static React + Vite):** GitHub Pages (`https://annna4163-ai.github.io/hunarsetuindia/`)
+- **Frontend (Static React + Vite):** GitHub Pages (`https://anandkumardas113-debug.github.io/HunarSetuIndia/`)
 - **Backend (Secure Node.js + Express):** Render (recommended via included `render.yaml`), Railway, or Fly.io
 
 All Razorpay secret keys (`RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`) stay strictly on the backend.
@@ -89,7 +89,7 @@ GitHub Actions builds the Vite app from `main` and deploys the `dist` artifact t
 1. In GitHub, open **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**. This replaces the old `gh-pages` branch source.
 2. In **Settings → Secrets and variables → Actions → Variables**, add `VITE_API_BASE_URL` with the public HTTPS base URL of the deployed backend, for example `https://<your-render-service>.onrender.com`. Do not include an API path or a trailing slash.
 3. Push to `main` or run **Actions → Deploy GitHub Pages → Run workflow**. The workflow type-checks and builds the app before deploying it.
-4. Open `https://annna4163-ai.github.io/hunarsetuindia/` and run a complete end-to-end UPI test purchase (`success@razorpay` and `failure@razorpay`), then verify the order status updates in **Admin Portal → Buyer Orders**.
+4. Open `https://anandkumardas113-debug.github.io/HunarSetuIndia/` and run a complete end-to-end UPI test purchase (`success@razorpay` and `failure@razorpay`), then verify the order status updates in **Admin Portal → Buyer Orders**.
 
 ---
 
