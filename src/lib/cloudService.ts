@@ -115,6 +115,10 @@ export async function saveSHGProfile(profile: SHGProfile): Promise<void> {
   await setDoc(docRef, profile, { merge: true });
 }
 
+export async function deleteSHGProfileFromCloud(shgId: string): Promise<void> {
+  await deleteDoc(doc(db, SHG_COLLECTION, shgId));
+}
+
 export async function getAllSHGs(): Promise<SHGProfile[]> {
   try {
     const snapshot = await getDocs(collection(db, SHG_COLLECTION));

@@ -11,6 +11,7 @@ import {
   subscribeToProducts,
   getAllSHGs,
   saveSHGProfile,
+  deleteSHGProfileFromCloud,
   subscribeToSHGs,
   getAllOrders,
   createOrder,
@@ -239,6 +240,11 @@ export default function App() {
     setOrders((prev) => prev.filter((order) => order.id !== orderId));
   };
 
+  const handleDeleteSHG = async (shgId: string) => {
+    await deleteSHGProfileFromCloud(shgId);
+    setShgList((prev) => prev.filter((shg) => shg.id !== shgId));
+  };
+
   const handleDeleteSHGOrderAssignment = async (orderId: string, shgId: string) => {
     await deleteSHGOrderAssignment(orderId, shgId);
     setOrders((prev) =>
@@ -450,6 +456,8 @@ export default function App() {
         courses={courses}
         onSaveProduct={handleAdminSaveProduct}
         onDistributeOrder={handleDistributeOrder}
+        onDeleteOrder={handleDeleteOrder}
+        onDeleteSHG={handleDeleteSHG}
         onSaveCourse={handleAdminSaveCourse}
         onDeleteCourse={handleAdminDeleteCourse}
         onBackToHome={handleBackToHome}

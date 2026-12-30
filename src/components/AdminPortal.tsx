@@ -39,6 +39,8 @@ interface AdminPortalProps {
   courses?: LectureCourse[];
   onSaveProduct: (product: Product) => Promise<void>;
   onDistributeOrder: (orderId: string, allocations: SHGAllocation[]) => Promise<void>;
+  onDeleteOrder?: (orderId: string) => Promise<void>;
+  onDeleteSHG?: (shgId: string) => Promise<void>;
   onSaveCourse?: (course: LectureCourse) => Promise<void>;
   onDeleteCourse?: (courseId: string) => Promise<void>;
   onBackToHome: () => void;
@@ -81,6 +83,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   courses,
   onSaveProduct,
   onDistributeOrder,
+  onDeleteOrder,
+  onDeleteSHG,
   onSaveCourse,
   onDeleteCourse,
   onBackToHome
@@ -112,6 +116,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [distributingOrder, setDistributingOrder] = useState<OrderItem | null>(null);
   const [allocationRows, setAllocationRows] = useState<AllocationRowState[]>([]);
   const [distributeError, setDistributeError] = useState<string>('');
+  const [orderToDelete, setOrderToDelete] = useState<OrderItem | null>(null);
+  const [shgToDelete, setShgToDelete] = useState<SHGProfile | null>(null);
+  const [isDeletingOrder, setIsDeletingOrder] = useState(false);
+  const [isDeletingSHG, setIsDeletingSHG] = useState(false);
 
   const openProductModal = (prod?: Product, presetCategory?: string) => {
     if (prod) {
@@ -349,6 +357,28 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     setDistributingOrder(null);
     setAllocationRows([]);
     setDistributeError('');
+  };
+
+  const handleConfirmDeleteOrder = async () => {
+    if (!orderToDelete || !onDeleteOrder) return;
+    setIsDeletingOrder(true);
+    try {
+      await onDeleteOrder(orderToDelete.id);
+      setOrderToDelete(null);
+    } finally {
+      setIsDeletingOrder(false);
+    }
+  };
+
+  const handleConfirmDeleteSHG = async () => {
+    if (!shgToDelete || !onDeleteSHG) return;
+    setIsDeletingSHG(true);
+    try {
+      await onDeleteSHG(shgToDelete.id);
+      setShgToDelete(null);
+    } finally {
+      setIsDeletingSHG(false);
+    }
   };
 
   // ==================== TRAINING VIDEO MANAGEMENT STATES ====================
@@ -923,14 +953,28 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                             )}
                           </td>
                           <td className="py-3.5 px-4 text-right">
-                            <button
-                              id={`distribute-btn-${order.id}`}
-                              onClick={() => openDistributeModal(order)}
-                              className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-lg text-[11px] transition-colors inline-flex items-center gap-1.5"
-                            >
-                              <Split className="w-3.5 h-3.5 text-emerald-400" />
-                              {order.allocations && order.allocations.length > 0 ? 'Edit Distribution' : 'Distribute to SHG'}
-                            </button>
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                id={`distribute-btn-${order.id}`}
+                                onClick={() => openDistributeModal(order)}
+                                className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-lg text-[11px] transition-colors inline-flex items-center gap-1.5"
+                              >
+                                <Split className="w-3.5 h-3.5 text-emerald-400" />
+                                {order.allocations && order.allocations.length > 0 ? 'Edit Distribution' : 'Distribute to SHG'}
+                              </button>
+                              {onDeleteOrder && (
+                                <button
+                                  type="button"
+                                  id={`delete-order-btn-${order.id}`}
+                                  onClick={() => setOrderToDelete(order)}
+                                  className="w-8 h-8 shrink-0 rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-colors inline-flex items-center justify-center"
+                                  title={`Delete order #${order.id.slice(-6)}`}
+                                  aria-label={`Delete order #${order.id.slice(-6)}`}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -1113,9 +1157,23 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                           {shg.district}, {shg.state} • Reg: <span className="font-mono">{shg.regNumber}</span>
                         </p>
                       </div>
-                      <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200">
-                        {shg.members?.length || 0} Members
-                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200">
+                          {shg.members?.length || 0} Members
+                        </span>
+                        {onDeleteSHG && (
+                          <button
+                            type="button"
+                            id={`delete-shg-btn-${shg.id}`}
+                            onClick={() => setShgToDelete(shg)}
+                            className="w-8 h-8 rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-colors inline-flex items-center justify-center"
+                            title={`Remove ${shg.groupName}`}
+                            aria-label={`Remove ${shg.groupName}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <div className="p-3 bg-emerald-50/50 rounded-lg border border-emerald-100 text-xs">
@@ -2222,6 +2280,109 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* DELETE ORDER CONFIRMATION MODAL */}
+      {orderToDelete !== null && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-center gap-3">
+              <span className="p-3 bg-rose-100 text-rose-600 rounded-full shrink-0">
+                <AlertTriangle className="w-6 h-6" />
+              </span>
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Remove This Buyer Order?</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  This will permanently delete order #{orderToDelete.id.slice(-6)}.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center gap-3">
+              <img
+                src={orderToDelete.productImage}
+                alt={orderToDelete.productTitle}
+                className="w-12 h-12 object-cover rounded-lg border border-slate-200 shrink-0"
+              />
+              <div className="min-w-0">
+                <p className="font-bold text-xs text-slate-900 line-clamp-1">{orderToDelete.productTitle}</p>
+                <p className="text-[11px] text-slate-500">
+                  {orderToDelete.quantity} pcs • ₹{orderToDelete.totalAmount.toLocaleString('en-IN')}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setOrderToDelete(null)}
+                disabled={isDeletingOrder}
+                className="px-4 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                id="admin-confirm-delete-order-btn"
+                type="button"
+                onClick={handleConfirmDeleteOrder}
+                disabled={isDeletingOrder}
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-xs transition-colors"
+              >
+                {isDeletingOrder ? 'Removing...' : 'Yes, Remove Order'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DELETE SHG CONFIRMATION MODAL */}
+      {shgToDelete !== null && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-center gap-3">
+              <span className="p-3 bg-rose-100 text-rose-600 rounded-full shrink-0">
+                <AlertTriangle className="w-6 h-6" />
+              </span>
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Remove This SHG Group?</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  This action cannot be undone.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+              <p className="font-bold text-sm text-slate-900">{shgToDelete.groupName}</p>
+              <p className="text-[11px] text-slate-500 mt-1">
+                {shgToDelete.district}, {shgToDelete.state} • {shgToDelete.members?.length || 0} members
+              </p>
+            </div>
+
+            <p className="text-xs text-slate-600">
+              Removing this group will remove its cloud registration. Existing order assignments will remain on the buyer orders.
+            </p>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShgToDelete(null)}
+                disabled={isDeletingSHG}
+                className="px-4 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                id="admin-confirm-delete-shg-btn"
+                type="button"
+                onClick={handleConfirmDeleteSHG}
+                disabled={isDeletingSHG}
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-xs transition-colors"
+              >
+                {isDeletingSHG ? 'Removing...' : 'Yes, Remove SHG'}
+              </button>
+            </div>
           </div>
         </div>
       )}
