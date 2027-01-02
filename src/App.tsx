@@ -8,6 +8,7 @@ import { Product, SHGProfile, OrderItem, SHGAllocation, LectureCourse } from './
 import {
   initializeCloudProducts,
   saveProductToCloud,
+  deleteProductFromCloud,
   subscribeToProducts,
   getAllSHGs,
   saveSHGProfile,
@@ -361,6 +362,11 @@ export default function App() {
     });
   };
 
+  const handleAdminDeleteProduct = async (productId: string) => {
+    await deleteProductFromCloud(productId);
+    setProducts((prev) => prev.filter((product) => product.id !== productId));
+  };
+
   // Admin distribute order to SHG (supports distributing to single or multiple SHGs)
   const handleDistributeOrder = async (orderId: string, allocations: SHGAllocation[]) => {
     await updateOrderAllocations(orderId, allocations);
@@ -455,6 +461,7 @@ export default function App() {
         shgList={shgList}
         courses={courses}
         onSaveProduct={handleAdminSaveProduct}
+        onDeleteProduct={handleAdminDeleteProduct}
         onDistributeOrder={handleDistributeOrder}
         onDeleteOrder={handleDeleteOrder}
         onDeleteSHG={handleDeleteSHG}

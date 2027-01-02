@@ -45,37 +45,24 @@ export function deduplicateOrders(orderList: OrderItem[]): OrderItem[] {
 export async function initializeCloudProducts(): Promise<Product[]> {
   try {
     const querySnapshot = await getDocs(collection(db, PRODUCTS_COLLECTION));
-    const existingIds = new Set<string>();
-    querySnapshot.forEach((snap) => existingIds.add(snap.id));
-
-    for (const prod of INITIAL_PRODUCTS) {
-      const productRef = doc(db, PRODUCTS_COLLECTION, prod.id);
-      if (existingIds.has(prod.id)) {
-        await setDoc(productRef, prod.toJSON(), { merge: true });
-      } else {
-        await setDoc(productRef, prod.toJSON());
-      }
-    }
 
     if (querySnapshot.empty) {
-      return INITIAL_PRODUCTS;
-    } else {
-      const prods: Product[] = [];
-      querySnapshot.forEach((snap) => {
-        const seedProduct = INITIAL_PRODUCTS.find((product) => product.id === snap.id);
-        prods.push(new Product({
-          id: snap.id,
-          ...snap.data(),
-          price: seedProduct?.price ?? snap.data().price,
-        }));
-      });
       for (const prod of INITIAL_PRODUCTS) {
-        if (!existingIds.has(prod.id)) {
-          prods.push(prod);
-        }
+        await setDoc(doc(db, PRODUCTS_COLLECTION, prod.id), prod.toJSON());
       }
-      return prods;
+      return INITIAL_PRODUCTS;
     }
+
+    const prods: Product[] = [];
+    querySnapshot.forEach((snap) => {
+      const seedProduct = INITIAL_PRODUCTS.find((product) => product.id === snap.id);
+      prods.push(new Product({
+        id: snap.id,
+        ...snap.data(),
+        price: seedProduct?.price ?? snap.data().price,
+      }));
+    });
+    return prods;
   } catch (err) {
     console.error('Error in initializeCloudProducts:', err);
     return INITIAL_PRODUCTS;
@@ -87,6 +74,10 @@ export async function initializeCloudProducts(): Promise<Product[]> {
 export async function saveProductToCloud(product: Product): Promise<void> {
   const prodRef = doc(db, PRODUCTS_COLLECTION, product.id);
   await setDoc(prodRef, product.toJSON(), { merge: true });
+}
+
+export async function deleteProductFromCloud(productId: string): Promise<void> {
+  await deleteDoc(doc(db, PRODUCTS_COLLECTION, productId));
 }
 
 // Subscribe to real-time products
@@ -102,7 +93,7 @@ export function subscribeToProducts(callback: (products: Product[]) => void) {
         price: seedProduct?.price ?? docSnap.data().price,
       }));
     });
-    callback(prods.length > 0 ? prods : INITIAL_PRODUCTS);
+    callback(prods);
   }, (err) => {
     console.warn('Real-time snapshot error, falling back:', err);
     callback(INITIAL_PRODUCTS);

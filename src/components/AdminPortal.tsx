@@ -38,6 +38,7 @@ interface AdminPortalProps {
   shgList: SHGProfile[];
   courses?: LectureCourse[];
   onSaveProduct: (product: Product) => Promise<void>;
+  onDeleteProduct: (productId: string) => Promise<void>;
   onDistributeOrder: (orderId: string, allocations: SHGAllocation[]) => Promise<void>;
   onDeleteOrder?: (orderId: string) => Promise<void>;
   onDeleteSHG?: (shgId: string) => Promise<void>;
@@ -82,6 +83,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   shgList,
   courses,
   onSaveProduct,
+  onDeleteProduct,
   onDistributeOrder,
   onDeleteOrder,
   onDeleteSHG,
@@ -120,6 +122,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [shgToDelete, setShgToDelete] = useState<SHGProfile | null>(null);
   const [isDeletingOrder, setIsDeletingOrder] = useState(false);
   const [isDeletingSHG, setIsDeletingSHG] = useState(false);
+  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
+  const [isDeletingProduct, setIsDeletingProduct] = useState(false);
+  const [deleteProductError, setDeleteProductError] = useState('');
 
   const openProductModal = (prod?: Product, presetCategory?: string) => {
     if (prod) {
@@ -378,6 +383,21 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       setShgToDelete(null);
     } finally {
       setIsDeletingSHG(false);
+    }
+  };
+
+  const handleConfirmDeleteProduct = async () => {
+    if (!productToDelete) return;
+    setIsDeletingProduct(true);
+    setDeleteProductError('');
+    try {
+      await onDeleteProduct(productToDelete.id);
+      setProductToDelete(null);
+    } catch (error) {
+      console.error('Failed to delete product:', error);
+      setDeleteProductError('Could not remove this product. Please try again.');
+    } finally {
+      setIsDeletingProduct(false);
     }
   };
 
@@ -1105,13 +1125,26 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
                             <div className="p-4 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between">
                               <span className="text-xs text-slate-400 font-medium">{prod.boughtCount} sold • ⭐ {prod.rating}</span>
-                              <button
-                                id={`edit-product-btn-${prod.id}`}
-                                onClick={() => openProductModal(prod)}
-                                className="px-3 py-1.5 bg-white border border-slate-300 hover:border-slate-400 text-slate-700 font-semibold rounded-lg text-xs flex items-center gap-1 transition-colors"
-                              >
-                                <Edit className="w-3.5 h-3.5" /> Edit Product
-                              </button>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  id={`edit-product-btn-${prod.id}`}
+                                  onClick={() => openProductModal(prod)}
+                                  className="px-3 py-1.5 bg-white border border-slate-300 hover:border-slate-400 text-slate-700 font-semibold rounded-lg text-xs flex items-center gap-1 transition-colors"
+                                >
+                                  <Edit className="w-3.5 h-3.5" /> Edit
+                                </button>
+                                <button
+                                  id={`remove-product-btn-${prod.id}`}
+                                  type="button"
+                                  onClick={() => {
+                                    setDeleteProductError('');
+                                    setProductToDelete(prod);
+                                  }}
+                                  className="px-3 py-1.5 bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 font-semibold rounded-lg text-xs flex items-center gap-1 transition-colors"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" /> Remove
+                                </button>
+                              </div>
                             </div>
                           </div>
                         ))}
@@ -2280,6 +2313,61 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* DELETE ORDER CONFIRMATION MODAL */}
+      {productToDelete !== null && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Remove This Product?</h3>
+                <p className="text-xs text-slate-500 mt-0.5">This permanently removes the product from the catalog.</p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center gap-3">
+              <img
+                src={productToDelete.imageUrl}
+                alt={productToDelete.title}
+                className="w-14 h-14 object-cover rounded-lg border border-slate-200 shrink-0"
+              />
+              <div className="min-w-0">
+                <p className="font-bold text-sm text-slate-900 line-clamp-2">{productToDelete.title}</p>
+                <p className="text-[11px] text-slate-500">{productToDelete.category} • ₹{productToDelete.price}</p>
+              </div>
+            </div>
+
+            {deleteProductError && (
+              <p className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2">
+                {deleteProductError}
+              </p>
+            )}
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setProductToDelete(null)}
+                disabled={isDeletingProduct}
+                className="px-4 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                id="admin-confirm-remove-product-btn"
+                type="button"
+                onClick={handleConfirmDeleteProduct}
+                disabled={isDeletingProduct}
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-xs transition-colors"
+              >
+                {isDeletingProduct ? 'Removing...' : 'Yes, Remove Product'}
+              </button>
+            </div>
           </div>
         </div>
       )}
