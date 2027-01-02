@@ -752,6 +752,125 @@ const INITIAL_PRODUCT_DATA: Product[] = [
     imageUrl: `${import.meta.env.BASE_URL}products/product-47.jpeg`,
     materials: 'Bamboo, natural cane',
     highlights: { 'Set': 'Bamboo hats and baskets', 'Craft': 'Handwoven', 'Style': 'Tribal geometric' }
+  }),
+  new Product({
+    id: 'prod_54',
+    title: 'Handmade Terracotta Clay Pot',
+    brand: 'Asha Mahila SHG',
+    category: 'Pottery & Clay Art',
+    shortDescription: 'Traditional unglazed terracotta pot handmade in Baramasiya.',
+    longDescription: 'A traditional handmade terracotta pot crafted by Asha Mahila SHG in Baramasiya, Dhanbad, Jharkhand. Its natural clay finish makes it suitable for traditional storage and rustic home decor.',
+    price: 1499,
+    imageUrl: `${import.meta.env.BASE_URL}products/asha-mahila-terracotta-pot.jpeg`,
+    materials: 'Natural terracotta clay',
+    highlights: {
+      'Craft': 'Hand-shaped terracotta',
+      'Artisan Collective': 'Asha Mahila SHG',
+      'Location': 'Baramasiya, Dhanbad, Jharkhand',
+      'Use': 'Storage or home decor'
+    }
+  }),
+  new Product({
+    id: 'prod_55',
+    title: 'Handwoven Bamboo Open Basket',
+    brand: 'Asha Mahila SHG',
+    category: 'Fiber & Basketry',
+    shortDescription: 'Large open bamboo basket woven for storage and household use.',
+    longDescription: 'A sturdy open-weave bamboo basket handcrafted by Asha Mahila SHG in Baramasiya, Dhanbad, Jharkhand. Suitable for storage, produce collection and traditional household use.',
+    price: 299,
+    imageUrl: `${import.meta.env.BASE_URL}products/asha-mahila-woven-basket-open.jpeg`,
+    materials: 'Natural bamboo',
+    highlights: {
+      'Craft': 'Handwoven bamboo',
+      'Artisan Collective': 'Asha Mahila SHG',
+      'Location': 'Baramasiya, Dhanbad, Jharkhand',
+      'Use': 'Storage and household utility'
+    }
+  }),
+  new Product({
+    id: 'prod_56',
+    title: 'Round Handwoven Bamboo Basket',
+    brand: 'Asha Mahila SHG',
+    category: 'Fiber & Basketry',
+    shortDescription: 'Round natural bamboo basket with an open woven structure.',
+    longDescription: 'A round handcrafted bamboo basket produced by Asha Mahila SHG in Baramasiya, Dhanbad, Jharkhand. The open weave and raised rim give it a traditional utility-basket form.',
+    price: 499,
+    imageUrl: `${import.meta.env.BASE_URL}products/asha-mahila-woven-basket-round.jpeg`,
+    materials: 'Natural bamboo',
+    highlights: {
+      'Craft': 'Handwoven bamboo',
+      'Artisan Collective': 'Asha Mahila SHG',
+      'Location': 'Baramasiya, Dhanbad, Jharkhand',
+      'Use': 'Storage and utility'
+    }
+  }),
+  new Product({
+    id: 'prod_57',
+    title: 'Traditional Bamboo Utility Basket',
+    brand: 'Asha Mahila SHG',
+    category: 'Fiber & Basketry',
+    shortDescription: 'Deep handwoven bamboo basket with a broad rim.',
+    longDescription: 'A deep natural bamboo utility basket handcrafted by Asha Mahila SHG in Baramasiya, Dhanbad, Jharkhand. It is designed for practical storage and traditional household use.',
+    price: 1499,
+    imageUrl: `${import.meta.env.BASE_URL}products/asha-mahila-bamboo-basket.jpeg`,
+    materials: 'Natural bamboo',
+    highlights: {
+      'Craft': 'Handwoven bamboo',
+      'Artisan Collective': 'Asha Mahila SHG',
+      'Location': 'Baramasiya, Dhanbad, Jharkhand',
+      'Use': 'Storage and utility'
+    }
+  }),
+  new Product({
+    id: 'prod_58',
+    title: 'Handwoven Bamboo Basket Cover',
+    brand: 'Asha Mahila SHG',
+    category: 'Fiber & Basketry',
+    shortDescription: 'Traditional domed bamboo basket cover with woven detailing.',
+    longDescription: 'A handcrafted domed bamboo basket cover made by Asha Mahila SHG in Baramasiya, Dhanbad, Jharkhand. The woven construction provides a traditional natural finish.',
+    price: 299,
+    imageUrl: `${import.meta.env.BASE_URL}products/asha-mahila-bamboo-basket-cover.jpeg`,
+    materials: 'Natural bamboo',
+    highlights: {
+      'Craft': 'Handwoven bamboo',
+      'Artisan Collective': 'Asha Mahila SHG',
+      'Location': 'Baramasiya, Dhanbad, Jharkhand',
+      'Use': 'Traditional basket cover'
+    }
+  }),
+  new Product({
+    id: 'prod_59',
+    title: 'Handwoven Bamboo Winnowing Tray',
+    brand: 'Asha Mahila SHG',
+    category: 'Fiber & Basketry',
+    shortDescription: 'Flat handwoven bamboo tray for winnowing and household use.',
+    longDescription: 'A traditional flat bamboo tray handcrafted by Asha Mahila SHG in Baramasiya, Dhanbad, Jharkhand. The woven construction is suitable for winnowing, sorting and rustic display.',
+    price: 499,
+    imageUrl: `${import.meta.env.BASE_URL}products/asha-mahila-winnowing-tray.jpeg`,
+    materials: 'Natural bamboo',
+    highlights: {
+      'Craft': 'Handwoven bamboo',
+      'Artisan Collective': 'Asha Mahila SHG',
+      'Location': 'Baramasiya, Dhanbad, Jharkhand',
+      'Use': 'Winnowing, sorting or display'
+    }
+  }),
+  new Product({
+    id: 'prod_60',
+    title: 'Handwoven Bamboo Winnowing Tray - Side View',
+    brand: 'Asha Mahila SHG',
+    category: 'Fiber & Basketry',
+    shortDescription: 'Traditional flat bamboo tray shown from a side angle.',
+    longDescription: 'A traditional bamboo winnowing tray handcrafted by Asha Mahila SHG in Baramasiya, Dhanbad, Jharkhand. This alternate view shows the curved sides and woven construction.',
+    price: 1499,
+    imageUrl: `${import.meta.env.BASE_URL}products/asha-mahila-winnowing-tray-side.jpeg`,
+    materials: 'Natural bamboo',
+    highlights: {
+      'Craft': 'Handwoven bamboo',
+      'Artisan Collective': 'Asha Mahila SHG',
+      'Location': 'Baramasiya, Dhanbad, Jharkhand',
+      'Use': 'Winnowing, sorting or display'
+    }
   })
 ];
 
