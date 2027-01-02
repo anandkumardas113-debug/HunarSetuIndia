@@ -55,11 +55,9 @@ export async function initializeCloudProducts(): Promise<Product[]> {
 
     const prods: Product[] = [];
     querySnapshot.forEach((snap) => {
-      const seedProduct = INITIAL_PRODUCTS.find((product) => product.id === snap.id);
       prods.push(new Product({
         id: snap.id,
         ...snap.data(),
-        price: seedProduct?.price ?? snap.data().price,
       }));
     });
     return prods;
@@ -86,11 +84,9 @@ export function subscribeToProducts(callback: (products: Product[]) => void) {
   return onSnapshot(q, (snapshot) => {
     const prods: Product[] = [];
     snapshot.forEach((docSnap) => {
-      const seedProduct = INITIAL_PRODUCTS.find((product) => product.id === docSnap.id);
       prods.push(new Product({
         id: docSnap.id,
         ...docSnap.data(),
-        price: seedProduct?.price ?? docSnap.data().price,
       }));
     });
     callback(prods);
