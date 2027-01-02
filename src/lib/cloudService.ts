@@ -53,13 +53,22 @@ export async function initializeCloudProducts(): Promise<Product[]> {
       return INITIAL_PRODUCTS;
     }
 
+    const existingIds = new Set<string>();
     const prods: Product[] = [];
     querySnapshot.forEach((snap) => {
+      existingIds.add(snap.id);
       prods.push(new Product({
         id: snap.id,
         ...snap.data(),
       }));
     });
+
+    const missingProducts = INITIAL_PRODUCTS.filter((prod) => !existingIds.has(prod.id));
+    for (const prod of missingProducts) {
+      await setDoc(doc(db, PRODUCTS_COLLECTION, prod.id), prod.toJSON());
+      prods.push(prod);
+    }
+
     return prods;
   } catch (err) {
     console.error('Error in initializeCloudProducts:', err);
